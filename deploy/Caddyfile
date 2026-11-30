@@ -1,0 +1,42 @@
+# Caddy: otomatik HTTPS (Let's Encrypt) + ters proxy.
+# APP_DOMAIN, .env dosyasindan gelir (ornek: erp.firma.com); DNS A kaydi sunucunun IP'sine isaret etmeli.
+# 6 Ekim 2026: arayuz ve API TEK alan adindan yayinlanir - "/api/*" backend'e, gerisi arayuze gider.
+# Boylece oturum cerezi ayni siteye ait olur (SameSite cerezler calisir, CORS gerekmez).
+
+(guvenlik_basliklari) {
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        # Bu bir ic sistem: arama motorlari hicbir sayfasini dizine eklememeli
+        X-Robots-Tag "noindex, nofollow, noarchive"
+        -Server
+    }
+}
+
+{$APP_DOMAIN} {
+    import guvenlik_basliklari
+    encode gzip
+
+    # Arama motorlarina "hicbir sey tarama" de
+    handle /robots.txt {
+        respond <<TXT
+            User-agent: *
+            Disallow: /
+            TXT 200
+    }
+
+    # /api/giris -> backend'e /giris olarak gider (on ek silinir). WebSocket de bu yoldan gecer.
+    handle_path /api/* {
+        # Asiri buyuk istek govdeleriyle sunucuyu yormayi engelle (normal istekler cok kucuktur)
+        request_body {
+            max_size 2MB
+        }
+        reverse_proxy backend:8000
+    }
+
+    handle {
+        reverse_proxy frontend:80
+    }
+}

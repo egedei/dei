@@ -1,0 +1,2659 @@
+/* 22 Eylul 2026 (Ege, "modern SaaS light theme" istegi uzerine Tailwind
+   CSS'e gecis - bkz. tailwind.config.js'teki daha uzun not): @tailwind
+   base Preflight'i KAPALI (corePlugins.preflight:false), yani bu satir
+   asagidaki hicbir kurali BOZMUYOR/SIFIRLAMIYOR - sadece Tailwind'in
+   @layer mekanizmasini/degiskenlerini kaydediyor. @tailwind utilities
+   Ana Sayfa/koltuk haritasi gibi yeni Tailwind'le yazilan bilesenlerin
+   kullandigi TUM utility class'lari (bg-*, text-*, grid-cols-* vb.)
+   uretiyor - geri kalan 15+ ekran hala asagidaki custom CSS'i kullanmaya
+   devam ediyor, ikisi ayni dosyada CATISMADAN yan yana duruyor. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  box-sizing: border-box;
+  /* 24 Eylul 2026, 3. tur (Ege, "satir cizgileri hala gorunmuyor" - Master
+     View'da td'lere tasinmasina RAGMEN): kok sebep bulundu - Tailwind
+     Preflight KAPALI (tailwind.config.js) oldugu icin `border-b`/`divide-y`/
+     `border-slate-*` gibi utility'ler border-WIDTH veya border-COLOR
+     ayarliyor ama hicbiri border-STYLE ayarlamiyor (normalde bunu Preflight
+     yapar). border-style'in tarayici varsayilani "none" oldugundan, width>0
+     olsa bile stil "none" oldugu surece HICBIR cizgi cizilmez. Bu iki satir
+     Preflight'in border resetinin SADECE bu kismini (Preflight'in geri
+     kalanini acmadan) tasiyor - width:0 + style:solid birlikte guvenli:
+     zaten var olan, width'i acikca >0 yapan her kural (utility class veya
+     index.css'teki .rapor-tablosu td gibi shorthand kurallar) daha yuksek
+     ozgullukle/daha spesifik sekilde bunu ezip gorunur kalmaya devam eder,
+     width hic belirtilmeyen hicbir yerde ise (0 oldugu icin) hala hicbir
+     cizgi cikmaz - yani bu satirlar SADECE zaten Tailwind border utility'si
+     kullanilan yerlerde "gorunmez cizgi" hatasini duzeltiyor, baska hicbir
+     yerde yeni/istenmeyen cizgi ORTAYA CIKARMIYOR. */
+  border-width: 0;
+  border-style: solid;
+}
+
+/* 21 Eylul 2026 gece (Ege, erisilebilirlik/UX revizyonu - hedef kitle 30-50+
+   yas yazihane/operasyon personeli): taban font 15px yerine 16px'e sabitlendi
+   (bircok ekran zaten rem tabanli, bu sadece kok degeri netlestiriyor),
+   sayfa zemini biraz daha acik gri (#F3F4F6), govde metni koyu antrasit.
+
+   23 Eylul 2026 (Ege: "bilet bul hala böyle gözüküyor bence rengiyle alakalı
+   çünkü üzerine gelince fareyle gözüküyo rengini değiştir" - Mac'i Koyu Mod'da
+   iken çekilen ekran görüntüsüyle): GERÇEK KÖK SEBEP bulundu - önceki turdaki
+   appearance:none/-webkit-appearance:none düzeltmesi (9d2f14f) DOĞRU ama
+   YETERSIZDI. Safari, sayfa acikca `color-scheme` belirtmedigi surece
+   `<button>` gibi form kontrollerinin arkaplan/metin renklerini isletim
+   sisteminin Koyu Mod'una gore OTOMATIK ayarliyor - bu ayarlama yazarin
+   (bizim) `background`/`color` degerlerini SESSIZCE eziyor (appearance:none
+   BUNU ENGELLEMIYOR, cunku bu spesifik davranis appearance'tan bagimsiz,
+   "form control color adaptation" adinda ayri bir WebKit mekanizmasi).
+   Hover'da rengin "duzelip gorunmesi" bu yuzdendi: `:hover` durumunda Safari
+   otomatik ayarlamayi gecici olarak devre disi birakiyor/farkli hesapliyor.
+   Butun uygulama BILINCLI OLARAK "Light Theme" (bkz. tailwind.config.js'teki
+   uzun not) - koyu mod desteklemiyoruz, bu yuzden en dogru/kalici cozum
+   TEK bir satirla TUM sayfayi acikca "sadece acik" olarak isaretlemek:
+   asagidaki `color-scheme: light` Safari'ye (ve diger tarayicilara) form
+   kontrollerini/scrollbar'lari ISLETIM SISTEMI Koyu Mod'unda bile HER ZAMAN
+   acik renk semasiyla cizmesini soyluyor - ozel olarak .ust-cubuk-eylem-
+   birincil/-ikincil'e degil, TUM uygulamaya (input/select/checkbox gibi
+   henuz fark edilmemis benzer sorunlari da onceden onluyor). */
+html {
+  font-size: 16px;
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  background: #f3f4f6;
+  color: #1f2937;
+}
+
+/* Beyaz "kart" icerik alanlari (.ayarlar-paneli, .sefer-sidebar,
+   .operasyon-ozet-dikey, .operasyon-atama-paneli, .operasyon-sag-panel vb.)
+   icin ortak, hafif derinlik katan golge - Ege'nin "kartlara subtle box-
+   shadow ekle" istegi. Tek bir degisken olarak tanimlandi, ileride tum
+   kartlarda tutarli kalsin diye. */
+:root {
+  --kart-golgesi: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+/* 21 Eylul 2026 (Ege: "Oasis'in ana sayfasi hic asagi kaydirilmiyor, tam
+   oturtulmus, ayni sekilde istiyorum"): sayfa (body) artik hic KENDISI
+   kaymiyor - kenar cubugu ve ust cubuk sabit kaliyor, tek kaydirilabilir
+   alan `.sayfa-icerigi` (bkz. asagida .uygulama-govde/.ana-icerik/
+   .sayfa-icerigi). Bu TUM uygulamayi etkileyen genel bir degisiklik (sadece
+   Ana Sayfa degil) - once body/html'in kendisi hic scroll ETMESIN diye. */
+html,
+body {
+  height: 100%;
+}
+
+body {
+  overflow: hidden;
+}
+
+#root {
+  height: 100%;
+}
+
+.giris-sayfasi {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+}
+
+.giris-kutu {
+  background: white;
+  padding: 2rem;
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+  width: 320px;
+}
+
+.giris-kutu h1 {
+  font-size: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.giris-kutu input {
+  width: 100%;
+  padding: 0.6rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 0.95rem;
+}
+
+.giris-kutu button {
+  width: 100%;
+  padding: 0.6rem;
+  background: #1f4e78;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.giris-kutu button:hover {
+  background: #163a59;
+}
+
+.hata-mesaji {
+  color: #b00020;
+  font-size: 0.85rem;
+  margin-bottom: 0.75rem;
+}
+
+.uygulama-govde {
+  display: flex;
+  height: 100%;
+}
+
+/* 24 Eylul 2026 (Ege, "Sidebar UX kritik mantik hatalari" turu): sol
+   sidebar (eskiden .kenar-cubugu*) tamamen Tailwind'e gecirildi (bkz.
+   Layout.jsx <aside> govdesi) - genis modda akordeon, dar modda CSS
+   group-hover ile acilan panel. Buradaki eski .kenar-cubugu-* kurallari
+   artik hicbir yerde kullanilmiyor, kaldirildi. */
+
+.ana-icerik {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+}
+
+.ust-cubuk {
+  background: white;
+  border-bottom: 1px solid #e5e7eb;
+  padding: 0.75rem 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ust-cubuk .kullanici-bilgisi {
+  font-size: 0.85rem;
+  color: #4b5563;
+}
+
+/* 23 Eylul 2026 (Ege: "bilet bul hala böyle gözüküyor bence rengiyle
+   alakalı çünkü üzerine gelince fareyle gözüküyo rengini değiştir")
+   GERCEK KOK SEBEP BURADAYMIŞ - bir onceki turdeki "Safari Koyu Mod otomatik
+   form kontrolü rengi ayarlıyor" teşhisi (color-scheme:light eklendi) YANLIŞ
+   çıktı, o yüzden düzelmedi. ASIL SEBEP: burada duran ESKİ/genel
+   `.ust-cubuk button` kuralı (üst çubuktaki TÜM çıplak <button>'lar için
+   genel bir varsayılan - muhtemelen header'ın ilk, ozel sınıflar olmadan
+   yazıldığı gunden kalma) `.ust-cubuk-eylem-birincil` gibi tek-sınıflı
+   seçicilerden DAHA YÜKSEK CSS özgüllüğüne (specificity) sahipti
+   (`.sinif eleman` = 0,1,1 > `.sinif` = 0,1,0) - bu yuzden `background:none`
+   HER ZAMAN kazanıyordu, "Bilet Bul"un yeşil arka planını SESSİZCE eziyordu
+   (beyaz metin beyaz/şeffaf zemin üzerinde kayboluyordu). "Kargo Bul" zaten
+   beyaz zeminli olduğu için bu ezilme GÖZLE FARK EDİLMİYORDU - tesadüfen
+   doğru görünüyordu. Hover'da renk "düzelmesi" de açıklandı: `.ust-cubuk
+   button:hover` (0,2,1) `.ust-cubuk-eylem-birincil:hover`den (0,2,0) DAHA DA
+   yüksek özgüllükteydi, o yüzden hover'da farklı (gri) bir renk kazanıyordu.
+   Artık üst çubuktaki HER buton (Bilet Bul/Kargo Bul + ikon butonları)
+   kendi özel sınıfıyla (.ust-cubuk-eylem-birincil/-ikincil/.ust-cubuk-ikon-
+   buton) TAM olarak stilleniyor - bu eski genel yedek kural artık hiçbir
+   yerde ihtiyaç duyulmuyor, TAMAMEN KALDIRILDI (kalsaydı ince farklarla
+   ikon butonlarını da - fark edilmeden - etkilemeye devam ederdi).
+   NOT: `html { color-scheme: light }` (bir önceki commit) yanlış teşhisin
+   ürünü olsa da zararsız/makul bir savunma olduğu için kaldırılmadı. */
+
+/* 28 Eylul 2026 (Ege, "Global Scroll Temizligi" istegi, madde 4 birebir):
+   bu kapsayicinin kendi scrollbar'i (uygulama kabuğunun/ust-cubuk'un altinda,
+   ekranin en saginda goruntlenen "ince, gereksiz" ana kaydirma cubugu)
+   KESIN OLARAK kaldirildi (overflow-y:auto -> overflow:hidden). `flex:1` +
+   `min-height:0` BILINCLI OLARAK KORUNDU (hardcoded bir `calc(100vh-64px)`
+   YERINE) - bu ikisi zaten, ust-cubuk'un GERCEK yuksekligi ne olursa olsun
+   (sabit bir piksel sayisi varsayimina hic ihtiyac duymadan), .sayfa-icerigi'yi
+   dogru sekilde "kalan tum viewport yuksekligine" sınırliyor; sadece scroll
+   DAVRANISI degisti, boyutlandirma mantigi degismedi. Artik SADECE
+   modullerin kendi ic kapsayicilari (Kasam/Seferler/Aboneler/Kara Liste'nin
+   flex-1 overflow-y-auto tablo kartlari, ve asagida h-full overflow-y-auto
+   ile retrofit edilen diger ~18 sayfa) kendi icinde dikey kayabiliyor -
+   sayfa/uygulama kabugunun kendisi ARTIK HICBIR ZAMAN kaymiyor. */
+.sayfa-icerigi {
+  padding: 2rem;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.sayfa-icerigi h1 {
+  margin-top: 0;
+}
+
+.bilgi-notu {
+  color: #4b5563;
+  font-size: 0.92rem;
+}
+
+/* 21 Eylul 2026 gece (Ege: "boş durum yazısı çok cılız, minimal bir ikon
+   ekle, yazıyı ortala ve biraz büyüt"): sağ paneldeki 4 boş-durum mesajı
+   (bkz. SeferOperasyonMerkezi.jsx BosDurum bileşeni) artık ortalı, ikonlu,
+   daha büyük yazılı.
+   22 Eylul 2026, 3. ince ayar turu (Ege, "daha profesyonel bir Empty State
+   gorunumune kavustur"): BosDurum bileseni dogrudan Tailwind'e gecti
+   (kesik cizgili cerceve + soluk ikon) - TEK kullanildigi yer orasi
+   oldugu icin .bos-durum/.bos-durum svg/.bos-durum p TUMU KALDIRILDI. */
+
+.sefer-listesi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.sefer-karti {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.sefer-karti:hover {
+  border-color: #2563eb;
+}
+
+.sefer-karti.secili {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+
+/* 22 Eylul 2026 (Ege, rakip bir SaaS'in acik/modern temasini ornek
+   gostererek, Tailwind gecisi): eskiden burada koltuk haritasinin TUM
+   gorsel dilini (.koltuk-haritasi-kutu/.koltuk-on-gostergesi/.koltuk-
+   haritasi/.koltuk-satiri/.koltuk-sira-no/.koltuk-blok/.koridor/.koltuk/
+   .koltuk-bos/.koltuk-kilitli/.koltuk-kilitli-bana-ait/.koltuk-satildi/
+   .koltuk-rezerve/.koltuk-lejant*) tanimlayan buyukce bir blok vardi -
+   KoltukHaritasi.jsx artik bunlarin YERINE dogrudan Tailwind utility
+   class'lari kullaniyor (bkz. o dosyanin basindaki not + SeferOperasyon
+   Merkezi.jsx/Seferler.jsx'teki sinifBelirle/koltukSinifi fonksiyonlari),
+   bu yuzden TUMU KALDIRILDI. Ayni gun eklenen "sira numarasi cok kotu
+   duruyor" geri bildirimiyle sira numarasi sutunu da tamamen kaldirildi.
+   .koltuk-haritasi-baslik/.yenile-butonu HALA Seferler.jsx'te kullanildigi
+   icin (o sayfanin kendi kucuk basligi/yenile butonu, koltuk KUTUCUKLARIYLA
+   ilgisi yok) KORUNDU. */
+.koltuk-haritasi-baslik {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.koltuk-haritasi-baslik h2 {
+  margin: 0;
+}
+
+.yenile-butonu {
+  background: none;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  padding: 0.3rem 0.7rem;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.yenile-butonu:hover {
+  background: #f3f4f6;
+}
+
+.basari-mesaji {
+  color: #166534;
+  font-size: 0.9rem;
+  margin-bottom: 0.75rem;
+}
+
+.gise-govde {
+  display: flex;
+  gap: 2rem;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.bilet-formu {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1.25rem;
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.bilet-formu h3 {
+  margin: 0;
+}
+
+.bilet-formu label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: #374151;
+}
+
+.bilet-formu input,
+.bilet-formu select {
+  padding: 0.45rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 0.9rem;
+}
+
+.fiyat-onizleme {
+  font-weight: 600;
+  margin: 0;
+}
+
+.form-butonlari {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.form-butonlari button {
+  flex: 1;
+  padding: 0.5rem;
+  border-radius: 4px;
+  border: 1px solid #d1d5db;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+/* 1 Ekim 2026 (Ege, "Gelir/Gider Kaydet butonu hala mavi, ayirici
+   cizgi gorunmuyor" bug raporu): kok sebep bulundu - bu eski selector
+   (class+attribute+element = yuksek ozguluk) herhangi bir Tailwind
+   bg-xxx, border-xxx ve padding-xxx utility class'ini (tek class = dusuk
+   ozguluk) KAYNAK SIRASINDAN BAGIMSIZ OLARAK eziyordu - preflight
+   kapali oldugu icin Tailwind'in kendi override mekanizmasi da yok.
+   :where(...) bu selector'un ozgulugunu SIFIRLIYOR - boylece: (a) bir
+   butonun kendi Tailwind class'i VARSA o kazanir (GelirGiderModal,
+   KasaKategorileri, KaraListe, Kargolar, SeferOperasyonMerkezi'nin
+   .atama-formu submit butonu gibi - hepsi bu bug'dan ETKILENIYORDU),
+   (b) hic Tailwind class'i YOKSA (BiletBulModal, KargoBulModal,
+   Uetds.jsx, MusteriProgramlari.jsx, Yonetim.jsx gibi) bu eski stil
+   degismeden fallback olarak uygulanmaya devam ediyor. */
+:where(.form-butonlari button[type="submit"]) {
+  background: #1f4e78;
+  color: white;
+  border-color: #1f4e78;
+}
+
+:where(.form-butonlari button[type="submit"]):hover {
+  background: #163a59;
+}
+
+.form-butonlari button[type="button"]:hover {
+  background: #f3f4f6;
+}
+
+.bilet-bilgi-karti {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1.25rem;
+  width: 280px;
+}
+
+.bilet-bilgi-karti h3 {
+  margin-top: 0;
+}
+
+.bilet-bilgi-karti p {
+  margin: 0.35rem 0;
+  font-size: 0.9rem;
+}
+
+/* Hafta 12: Operasyon ekranindaki sekmeler (Seferler / Filo Yonetimi) */
+.sekme-cubugu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.sekme-butonu {
+  padding: 0.5rem 1rem;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 0.95rem;
+  color: #6b7280;
+  border-bottom: 2px solid transparent;
+}
+
+.sekme-butonu:hover {
+  color: #1f4e78;
+}
+
+.sekme-butonu.aktif {
+  color: #1f4e78;
+  border-bottom-color: #1f4e78;
+  font-weight: 600;
+}
+
+/* Hafta 12: secili seferin arac/sofor/muavin atama paneli */
+.atama-paneli {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1.25rem;
+  margin: 1rem 0;
+  max-width: 480px;
+}
+
+.atama-paneli h2 {
+  margin-top: 0;
+}
+
+.atama-formu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.atama-formu label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: #1f2937;
+}
+
+/* 21 Eylul 2026 gece (Ege, erisilebilirlik revizyonu: "Plaka/Kaptan/Muavin
+   secme kutularinin tiklanabilir alanlarini en az 44px yap, kenarlik
+   rengini biraz daha belirginlestir"): min-height:44px dogrudan tiklama
+   alanini garantiliyor (line-height/font boyutundan bagimsiz), kenarlik
+   acik gri #ccc yerine daha belirgin #9ca3af oldu. */
+.atama-formu select {
+  padding: 0.6rem 0.7rem;
+  border: 1.5px solid #9ca3af;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  min-height: 44px;
+}
+
+/* 1 Ekim 2026: ayni :where() ozgulluk duzeltmesi - yukaridaki
+   .form-butonlari yorumuna bak. */
+:where(.atama-formu button[type="submit"]) {
+  padding: 0.65rem;
+  min-height: 44px;
+  border-radius: 6px;
+  border: 1px solid #1f4e78;
+  background: #1f4e78;
+  color: white;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+:where(.atama-formu button[type="submit"]):hover {
+  background: #163a59;
+}
+
+/* Hafta 12: Filo Yonetimi ekrani */
+.filo-listesi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.filo-karti {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1.25rem;
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.filo-karti label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: #374151;
+}
+
+.filo-karti input,
+.filo-karti textarea {
+  padding: 0.45rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  font-family: inherit;
+}
+
+.filo-karti button {
+  padding: 0.5rem;
+  border-radius: 4px;
+  border: 1px solid #1f4e78;
+  background: #1f4e78;
+  color: white;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.filo-karti button:hover {
+  background: #163a59;
+}
+
+/* Hafta 13: Raporlar ekrani */
+.rapor-filtre {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.rapor-filtre label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: #374151;
+}
+
+.rapor-filtre input {
+  padding: 0.45rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 0.9rem;
+}
+
+.rapor-filtre button {
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  border: 1px solid #1f4e78;
+  background: #1f4e78;
+  color: white;
+  cursor: pointer;
+  font-size: 0.9rem;
+  height: fit-content;
+}
+
+.rapor-filtre button:hover {
+  background: #163a59;
+}
+
+.rapor-ozet-kartlari {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.rapor-ozet-karti {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 140px;
+}
+
+.rapor-ozet-karti strong {
+  font-size: 1.4rem;
+  color: #1f4e78;
+}
+
+.rapor-tablosu {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: var(--kart-golgesi);
+}
+
+.rapor-tablosu th,
+.rapor-tablosu td {
+  text-align: left;
+  padding: 0.6rem 0.9rem;
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 0.9rem;
+}
+
+.rapor-tablosu th {
+  background: #f3f4f6;
+  color: #374151;
+  font-weight: 600;
+}
+
+.rapor-tablosu tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* 17 Eylul 2026 (Oasis sentezi): Seferler tablosu (ve genel olarak tiklanabilir
+   satirlari olan rapor-tablosu kullanimlari) icin - siralanabilir sutun basligi
+   + secili satir vurgusu. */
+.siralanabilir-baslik {
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.siralanabilir-baslik:hover {
+  background: #e5e7eb;
+}
+
+.seferler-tablosu tbody tr {
+  cursor: pointer;
+}
+
+.seferler-tablosu tbody tr:hover {
+  background: #f9fafb;
+}
+
+.seferler-tablosu tbody tr.secili-satir {
+  background: #eff6ff;
+}
+
+/* 17 Eylul 2026 (Hatlar sayfasi): metin icinde gomulu, link gibi gorunen
+   kucuk bir eylem butonu (ornek: "Firma varsayilanlarini duzenle"). */
+.baglanti-butonu {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #2563eb;
+  cursor: pointer;
+  font-size: inherit;
+  text-decoration: underline;
+}
+
+.baglanti-butonu:hover {
+  color: #1f4e78;
+}
+
+/* Hafta 15: Muhasebe - gelir/gider ekleme formlari */
+.gg-formlar {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.gg-form {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 260px;
+  flex: 1;
+}
+
+.gg-form h3 {
+  margin: 0 0 0.3rem 0;
+  font-size: 1rem;
+  color: #1f4e78;
+}
+
+.gg-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: #374151;
+}
+
+.gg-form input,
+.gg-form select,
+.gg-form textarea {
+  padding: 0.45rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  font-family: inherit;
+}
+
+.gg-form button {
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  border: 1px solid #1f4e78;
+  background: #1f4e78;
+  color: white;
+  cursor: pointer;
+  font-size: 0.9rem;
+  align-self: flex-start;
+}
+
+.gg-form button:hover {
+  background: #163a59;
+}
+
+/* Hafta 15: Musteriler ekrani */
+.musteri-arama {
+  display: flex;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.musteri-arama input {
+  padding: 0.5rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  min-width: 260px;
+}
+
+.musteri-arama button {
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  border: 1px solid #1f4e78;
+  background: #1f4e78;
+  color: white;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.musteri-ekle-formu {
+  max-width: 420px;
+}
+
+.musteri-listesi {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.musteri-karti {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.musteri-karti textarea {
+  min-height: 60px;
+  padding: 0.45rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.musteri-karti button {
+  padding: 0.4rem 0.8rem;
+  border-radius: 4px;
+  border: 1px solid #1f4e78;
+  background: #1f4e78;
+  color: white;
+  cursor: pointer;
+  font-size: 0.85rem;
+  align-self: flex-start;
+}
+
+.musteri-karti button:hover {
+  background: #163a59;
+}
+
+/* Hafta 16: Kargo formu - gg-form'un genel gorunumunu kullaniyor, sadece
+   biraz daha genis (daha cok alan var).
+   21 Eylul 2026 gece (Ege: "kargoyu kaydet deyince nereye gidiyor, buranin
+   sagında mi çıkacak" - eskiden liste formun ALTINDA, tam genislikte
+   goruntuleniyordu, sag taraf bos duruyordu): sayfa iki kolona bolundu -
+   form solda sabit genislikte bir kart, liste+filtreler sagda kalan
+   alani dolduruyor (.kargo-sag, flex:1). Kaydedilen kargo artik gercekten
+   "buranin sagında" cıkıyor. */
+.kargo-form {
+  max-width: 480px;
+}
+
+.kargo-govde {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.5rem;
+}
+
+.kargo-govde .kargo-form {
+  flex-shrink: 0;
+  width: 380px;
+}
+
+.kargo-sag {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Hafta 21: sefer iptali / bilet iptali / yolcu gelmedi UI'i (Gise + Operasyon) */
+.bilet-islem-butonlari {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.bilet-islem-butonlari button {
+  padding: 0.45rem 0.75rem;
+  border-radius: 4px;
+  border: 1px solid #d1d5db;
+  background: white;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.bilet-islem-butonlari button:hover {
+  background: #f3f4f6;
+}
+
+.tehlike-butonu {
+  background: #b00020;
+  color: white;
+  border-color: #b00020 !important;
+}
+
+.tehlike-butonu:hover {
+  background: #8a0018 !important;
+}
+
+.onay-formu {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.onay-formu label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: #374151;
+}
+
+.onay-formu textarea {
+  padding: 0.45rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.uyari-etiketi {
+  background: #fff4e5;
+  color: #92400e;
+  border-radius: 4px;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.85rem;
+  margin: 0.3rem 0;
+}
+
+.iptal-bilgi-paneli {
+  border-color: #b00020;
+}
+
+.atama-paneli .tehlike-butonu {
+  padding: 0.5rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  width: 100%;
+}
+
+/* Hafta 21 (Ayarlar - U-ETDS bildirim gecmisi): genis tablolarin dar ekranda
+   yatay kaydirilabilmesi icin sarmalayici. */
+.tablo-sarici {
+  overflow-x: auto;
+}
+
+/* Hafta 21: Ayarlar sayfasindaki panellerin genel gorunumu - atama-paneli ile
+   ayni stil ama max-width YOK (U-ETDS bildirim tablosu genis, 480px'e sigmiyor). */
+.ayarlar-paneli {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1.25rem;
+  margin: 1rem 0;
+  box-shadow: var(--kart-golgesi);
+}
+
+.ayarlar-paneli h2 {
+  margin-top: 0;
+}
+
+/* 22 Eylul 2026, 2. ince ayar turu (Ege ekran goruntusuyle "border
+   fatigue" + baslik tipografisi geri bildirimi): sefer basligi + koltuk
+   haritasi kutusu (eskiden .ayarlar-paneli + .operasyon-koltuk-bolumu ince
+   ust cizgi ile) artik SADECE SeferOperasyonMerkezi.jsx icinde dogrudan
+   Tailwind class'lari kullaniyor - TUMU KALDIRILDI. (.ayarlar-paneli'nin
+   KENDISI Kasa/Raporlar/Yonetim/UETDS/e-Bilet/Musteri Programlari/Hatlar/
+   Ayarlar/Yetki Gruplari sayfalarinda hala kullaniliyor, o YUKARIDA
+   DOKUNULMADI - sadece Sefer Operasyon Merkezi'ndeki kullanim tasindi.)
+   Bunu takip eden .operasyon-merkezi-kompakt .ayarlar-paneli / h2
+   override'lari da AYNI SEBEPLE asagida kaldirildi (bkz. ilgili not). */
+
+/* 21 Eylul 2026 gece (Ege: "plaka atayınca plakayı koltuk haritası
+   çevresine, üstüne, plaka şeklinde ekle, güzel dursun"): gercek Turk
+   plakasi gorunumu - sol tarafta mavi "TR" seridi, saginda beyaz govdede
+   kalin/genis araliki plaka yazisi, ince siyah cerceve. */
+.arac-plaka-etiketi {
+  display: inline-flex;
+  align-items: stretch;
+  border: 2px solid #1a1a1a;
+  border-radius: 6px;
+  overflow: hidden;
+  margin: 0.5rem 0 0.75rem 0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+
+.arac-plaka-serit {
+  background: #1e3a8a;
+  color: white;
+  font-size: 0.6rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.2rem 0.35rem;
+  letter-spacing: 0.02em;
+}
+
+.arac-plaka-metni {
+  background: white;
+  color: #1a1a1a;
+  font-weight: 800;
+  font-size: 1.1rem;
+  letter-spacing: 0.1em;
+  padding: 0.3rem 0.85rem;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.operasyon-merkezi-kompakt .arac-plaka-etiketi {
+  margin: 0.35rem 0 0.5rem 0;
+}
+
+.operasyon-merkezi-kompakt .arac-plaka-metni {
+  font-size: 0.95rem;
+  padding: 0.22rem 0.65rem;
+}
+
+.operasyon-merkezi-kompakt .arac-plaka-serit {
+  font-size: 0.55rem;
+}
+
+/* Hafta 22 (konsolide frontend fazi, 1. modul): Yetki Gruplari ekrani */
+.yetki-grubu-olustur-formu {
+  max-width: 640px;
+}
+
+.yetki-secici {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.75rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 0.75rem;
+  background: #f9fafb;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.yetki-secici-kategori h4 {
+  margin: 0 0 0.4rem 0;
+  font-size: 0.85rem;
+  color: #1f4e78;
+}
+
+.yetki-checkbox {
+  display: flex;
+  flex-direction: row !important;
+  align-items: flex-start;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  color: #374151;
+  margin-bottom: 0.3rem;
+}
+
+.yetki-checkbox input {
+  margin-top: 0.15rem;
+}
+
+.yetki-grubu-listesi {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 1rem;
+}
+
+.yetki-grubu-karti {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.yetki-grubu-karti label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: #374151;
+}
+
+.yetki-grubu-karti input[type="text"] {
+  padding: 0.45rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  font-family: inherit;
+}
+
+.yetki-grubu-karti button {
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  border: 1px solid #1f4e78;
+  background: #1f4e78;
+  color: white;
+  cursor: pointer;
+  font-size: 0.9rem;
+  align-self: flex-start;
+}
+
+.yetki-grubu-karti button:hover {
+  background: #163a59;
+}
+
+/* Hafta 22 (Ege geri bildirimi): Yetki Gruplari ekraninin sadelestirilmesi -
+   panel basligi + ac/kapa butonu, ve rapor-tablosu icindeki aksiyon butonlari. */
+.panel-baslik-satiri {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.panel-baslik-satiri h2 {
+  margin: 0;
+}
+
+.panel-baslik-satiri button,
+.rapor-tablosu button {
+  padding: 0.4rem 0.8rem;
+  border-radius: 4px;
+  border: 1px solid #1f4e78;
+  background: #1f4e78;
+  color: white;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.panel-baslik-satiri button:hover,
+.rapor-tablosu button:hover {
+  background: #163a59;
+}
+
+.yetki-grubu-duzenleme-alani {
+  margin-top: 1rem;
+  border-top: 2px solid #1f4e78;
+}
+
+/* Hafta 22 (Kasa modulu): Devir/Tahsilat talebi durum etiketleri. */
+.durum-etiketi {
+  display: inline-block;
+  padding: 0.2rem 0.55rem;
+  border-radius: 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.durum-bekliyor {
+  background: #fff4e5;
+  color: #92400e;
+}
+
+.durum-onaylandi {
+  background: #e6f4ea;
+  color: #1e7e34;
+}
+
+.durum-reddedildi {
+  background: #fdecea;
+  color: #b00020;
+}
+
+
+/* Hafta 22 (Rapor Katalogu modulu): metadata kart-grid'i - .rapor-ozet-karti
+   ile ayni gorsel dil, ama tiklanabilir (buton) ve secili durumu var. */
+.rapor-katalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.rapor-katalog-karti {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.rapor-katalog-karti:hover {
+  border-color: #1f4e78;
+}
+
+.rapor-katalog-karti.aktif {
+  border-color: #1f4e78;
+  background: #eff6ff;
+}
+
+.rapor-katalog-karti strong {
+  color: #1f4e78;
+}
+
+/* Hafta 22 devami (17 Eylul 2026, Kasa modulu Oasis-esinli yeniden tasarimi):
+   modal bileseni (Gelir/Gider Ekle formlari artik her zaman acik degil, bu
+   modal'in icinde), Gelir/Gider tur etiketi, kasa bakiye karti, yatay eylem
+   butonlari ve Kategoriler sekmesinin iki kolonlu (Gelir | Gider) duzeni. */
+.modal-arkaplan {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 24, 39, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 1rem;
+}
+
+.modal-kutu {
+  background: white;
+  border-radius: 10px;
+  width: 100%;
+  max-width: 420px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+/* 23 Eylul 2026 (Ege, "Bilet Bul"/"Kargo Bul" arama modalleri) - bkz.
+   components/Modal.jsx `genis` prop'u. */
+.modal-kutu-genis {
+  max-width: 760px;
+}
+
+/* 23 Eylul 2026 (Ege, "Bilet Bul"/"Kargo Bul" arama modalleri): filtre
+   grid'i + sonuc tablosu - BiletBulModal.jsx ve KargoBulModal.jsx tarafindan
+   paylasiliyor. */
+.arama-modal-filtreler {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 0.9rem;
+}
+
+.arama-modal-filtreler label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  color: #374151;
+}
+
+.arama-modal-filtreler input,
+.arama-modal-filtreler select {
+  padding: 0.45rem 0.55rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  font-family: inherit;
+}
+
+.arama-modal-eylemler {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 1rem;
+}
+
+.arama-modal-eylemler button {
+  padding: 0.5rem 1.1rem;
+  border-radius: 4px;
+  border: 1px solid #1f4e78;
+  background: #1f4e78;
+  color: white;
+  cursor: pointer;
+  font-size: 0.88rem;
+}
+
+.arama-modal-eylemler button:hover {
+  background: #163b5c;
+}
+
+.arama-modal-eylemler button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.arama-modal-sonuc-tablosu {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.arama-modal-sonuc-tablosu th {
+  text-align: left;
+  padding: 0.5rem 0.6rem;
+  border-bottom: 2px solid #e5e7eb;
+  color: #6b7280;
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+.arama-modal-sonuc-tablosu td {
+  padding: 0.55rem 0.6rem;
+  border-bottom: 1px solid #f1f1f1;
+  vertical-align: top;
+}
+
+.arama-modal-sonuc-satiri {
+  cursor: pointer;
+}
+
+.arama-modal-sonuc-satiri:hover {
+  background: #f5f8fb;
+}
+
+.arama-modal-alt-metin {
+  color: #6b7280;
+  font-size: 0.78rem;
+}
+
+.modal-baslik-satiri {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.1rem 1.25rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.modal-baslik-satiri h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: #1f4e78;
+}
+
+.modal-kapat-butonu {
+  background: none;
+  border: none;
+  font-size: 1.3rem;
+  line-height: 1;
+  color: #6b7280;
+  cursor: pointer;
+  padding: 0.1rem 0.3rem;
+}
+
+.modal-kapat-butonu:hover {
+  color: #1a1a1a;
+}
+
+.modal-govde {
+  padding: 1.25rem;
+}
+
+.modal-govde form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.modal-govde label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: #374151;
+}
+
+.modal-govde input,
+.modal-govde select,
+.modal-govde textarea {
+  padding: 0.5rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  font-family: inherit;
+}
+
+/* 1 Ekim 2026: ayni :where() ozgulluk duzeltmesi - yukaridaki
+   .form-butonlari yorumuna bak (bu dosyadaki en kritik instance -
+   GelirGiderModal'daki Gelir/Gider Kaydet butonu tam olarak burada
+   takiliyordu). */
+:where(.modal-govde button[type="submit"]) {
+  padding: 0.55rem 1rem;
+  border-radius: 4px;
+  border: 1px solid #1f4e78;
+  background: #1f4e78;
+  color: white;
+  cursor: pointer;
+  font-size: 0.9rem;
+  align-self: flex-start;
+  margin-top: 0.25rem;
+}
+
+:where(.modal-govde button[type="submit"]):hover {
+  background: #163a59;
+}
+
+/* Gelir/Gider tur etiketi - durum-etiketi ile ayni gorsel dil */
+.tur-etiketi {
+  display: inline-block;
+  padding: 0.2rem 0.55rem;
+  border-radius: 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.tur-etiketi-gelir {
+  background: #e6f4ea;
+  color: #1e7e34;
+}
+
+.tur-etiketi-gider {
+  background: #fdecea;
+  color: #b00020;
+}
+
+.kasa-bakiye-satiri {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.kasa-bakiye-karti {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.kasa-bakiye-etiket {
+  font-size: 0.8rem;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.kasa-bakiye-karti strong {
+  font-size: 1.9rem;
+  color: #1f4e78;
+}
+
+.form-butonlari-yatay {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.form-butonlari-yatay button {
+  background: none;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  padding: 0.5rem 0.9rem;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.form-butonlari-yatay button:hover {
+  background: #f3f4f6;
+}
+
+.form-butonlari-yatay .birincil-buton {
+  border-color: #1f4e78;
+  background: #1f4e78;
+  color: white;
+}
+
+.form-butonlari-yatay .birincil-buton:hover {
+  background: #163a59;
+}
+
+.kasa-kategori-kolonlari {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+  align-items: start;
+}
+
+/* 17 Eylul 2026 gece: Gelir/Gider Ekle modallari Oasis'in kendi modaliyla
+   birebir eslesecek sekilde - Tutar alaninda para birimi oneki, ve alt
+   kisimda Iptal/Kaydet buton satiri (Kaydet=submit birincil, Iptal=ikincil). */
+.modal-govde .tutar-girisi-sarici {
+  position: relative;
+}
+
+.modal-govde .tutar-girisi-sarici .para-birimi-oneki {
+  position: absolute;
+  left: 0.65rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #6b7280;
+  font-size: 0.9rem;
+  pointer-events: none;
+}
+
+.modal-govde .tutar-girisi-sarici input {
+  padding-left: 1.7rem;
+}
+
+.modal-govde .modal-eylem-satiri {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+:where(.modal-govde .modal-eylem-satiri button[type="submit"]) {
+  align-self: auto;
+  margin-top: 0;
+}
+
+:where(.modal-govde .modal-eylem-satiri button[type="button"]) {
+  background: none;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  padding: 0.55rem 1rem;
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: #374151;
+}
+
+:where(.modal-govde .modal-eylem-satiri button[type="button"]):hover {
+  background: #f3f4f6;
+}
+
+/* Genel-amacli sol-liste + sag-icerik iki kolonlu duzen (17 Eylul 2026 gece,
+   Kasa'nin ust sekme-cubugu yerine Oasis tarzi restore edilmesiyle
+   tanitildi) - Kasa'ya ozel degil, ileride baska ekranlarda da kullanilabilir. */
+.yan-menu-govde {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 1.25rem;
+  align-items: start;
+  margin-top: 1rem;
+}
+
+@media (max-width: 900px) {
+  .yan-menu-govde {
+    grid-template-columns: 1fr;
+  }
+}
+
+.yan-menu-listesi {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.yan-menu-ogesi {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 0.6rem 0.75rem;
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: #374151;
+}
+
+.yan-menu-ogesi:hover {
+  background: #f3f4f6;
+}
+
+.yan-menu-ogesi.secili {
+  background: #eff6ff;
+  border-color: #2563eb;
+  color: #1f4e78;
+  font-weight: 600;
+}
+
+.yan-menu-icerik {
+  min-width: 0;
+}
+
+/* Hafta 22 devami (Rezervasyon modulu, Kasa'nin modal/rozet dilinin devami):
+   rezervasyon durum rozetleri icin 2 yeni renk - "acik" koltuk haritasindaki
+   .koltuk-rezerve moruyla ayni, "suresi_doldu" notr gri. */
+.durum-rezerve-acik {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+
+.durum-suresi-doldu {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+/* Hafta 22 devami (Dashboard modulu): Satis Trendi/Doluluk Isi Haritasi
+   ilerleme cubuklari icin acik gri "track" - profesyonel ilerleme cubugu
+   gorunumu, duz havada renkli dikdortgen yerine. */
+.trend-bar-parca {
+  background: #f3f4f6;
+  border-radius: 4px;
+  overflow: hidden;
+  height: 10px;
+}
+
+.trend-bar-dolgu {
+  height: 100%;
+  border-radius: 4px;
+}
+
+/* 17 Eylul 2026 (Ege'nin Oasis karsilastirmasi sonrasi istegi): Sefer
+   Operasyon Merkezi uc kolonlu duzen - sol: sefer listesi, orta: sefer
+   detayi + atama + koltuk haritasi, sag: sekmeli detay listeleri. */
+/* 23 Eylul 2026, 2. tur (Ege: "beyaz kartlar ekranin altina kadar
+   uzanmiyor, icerik nerede biterse kutu da orada kesiliyor, alt tarafta
+   devasa bosluklar kaliyor"): `align-items: start` (her kolon SADECE kendi
+   icerigine gore boy aliyordu) yerine `align-items: stretch` - kolonlar
+   artik birbirine (en uzun kolona) esitleniyor. TEK BASINA bu yeterli
+   DEGILDI (icerik genel olarak kisa oldugunda butun kolonlar birlikte kisa
+   kalabiliyordu, ekranin gercek yuksekligini doldurmuyordu) - bu yuzden
+   `grid-auto-rows: 1fr` + `min-height: calc(100vh - 135px)` eklendi: tek
+   satirlik bu grid'in satiri artik konteynerin (min-height) doldurdugu
+   alan kadar buyuyor (icerik daha UZUNSA `1fr` bir min degil, `auto`
+   otomatik minimum sayesinde satir yine de icerige gore BUYUYEBILIYOR -
+   hicbir sekilde kirpilma/clip olmuyor, sayfa geneli `.sayfa-icerigi`
+   dogal sekilde kayar). 135px offset'i ust cubuk (~.ust-cubuk, padding +
+   icerik + border ~64px) + `.sayfa-icerigi`'nin kendi 2rem'lik ust+alt
+   dolgusu (~64px) toplamindan (+kucuk bir tampon) hesaplandi - Ana Sayfa
+   (kompakt) modda bu ikisi disinda baska bir header/baslik YOK (bkz.
+   Dashboard.jsx), standalone /gise sayfasinda da ayni. */
+/* 24 Eylul 2026 (Ege: "sag panele 2 yeni sekme ekliyoruz, orta paneli
+   daralt sag paneli genislet - orta paneldeki butonlari yukari tasidiktan
+   sonra orta panelde zaten sadece koltuklar kaliyor"): sag sutun 460px'ten
+   640px'e genisledi (1400px altinda 400px'ten 560px'e) - orta sutun hala
+   `1fr` (esnek), yani genislemeyi otomatik olarak orta sutundan aliyor.
+   Koltuk haritasi artik daralan orta panelde kendi `mx-auto` ile ortalanan
+   dar bir blok (bkz. SeferOperasyonMerkezi.jsx), o yuzden orta sutunun
+   kuculmesi gorsel bir sorun yaratmiyor. */
+.operasyon-merkezi-govde {
+  display: grid;
+  grid-template-columns: 260px 1fr 640px;
+  gap: 1.5rem;
+  align-items: stretch;
+  grid-auto-rows: 1fr;
+  /* 25 Eylul 2026 (Ege, "Biletleme Ekrani (Gise) - KESIN CSS Cozumu"
+     istegi - KOK SEBEP bulundu): sol VE sag panellerin ikisi de kendi
+     ic overflow-y-auto'sunu aldiktan sonra (bkz. asagidaki .tab-panel-
+     icerik notu + JSX'teki sol panelin max-h-[80vh] overflow-y-auto'su),
+     CSS Grid spesifikasyonuna gore bu ikisinin "otomatik minimum boyu"
+     ARTIK SIFIRA iniyor (overflow: visible olmayan bir grid ogesi icin
+     otomatik min boy min-content DEGIL 0'dir) - yani satir yuksekligini
+     belirleyen TEK kalan sutun orta panel (koltuk haritasi) oluyor, o da
+     genelde bilet tablosundan kisa. `min-height: calc(100vh - 135px)`
+     TEK BASINA yeterli degildi cunku Ege'nin ekraninda (13" MacBook Air,
+     tarayici penceresi kisa) bu deger 800px'in altina dusebiliyor - bu
+     yuzden `max()` ile MUTLAK bir 800px taban EKLENDI, uzun ekranlarda
+     hala viewport'a gore genisliyor. */
+  min-height: max(800px, calc(100vh - 135px));
+  margin-top: 1rem;
+}
+
+@media (max-width: 1400px) {
+  .operasyon-merkezi-govde {
+    grid-template-columns: 240px 1fr 560px;
+  }
+}
+
+@media (max-width: 1200px) {
+  .operasyon-merkezi-govde {
+    grid-template-columns: 1fr;
+    /* Tek sutuna dustugunde (mobil/dar ekran) sol/orta/sag panel artik ayri
+       ayri SATIRLAR oluyor - yukaridaki `grid-auto-rows: 1fr` burada
+       kalirsa her panel viewport'un ~1/3'une zorla gerilir (istenmeyen).
+       Bu genislikte panelller yine kendi icerigine gore (auto) boy alsin. */
+    grid-auto-rows: auto;
+    min-height: 0;
+  }
+}
+
+/* 19 Eylul 2026: sol kolonun kendisi - icinde .sefer-sidebar (seferler
+   listesi) + altinda .operasyon-ozet-dikey (eskiden orta panelde yatay siki
+   kartlar).
+   22 Eylul 2026 (Ege, rakip bir SaaS'in acik/modern temasini ornek
+   gostererek, Tailwind gecisi): .sefer-sidebar/.sefer-sidebar-baslik h2/
+   .sefer-satiri* burada tanimliydi - SeferOperasyonMerkezi.jsx'teki
+   seferSatiriOlustur + sol panel JSX'i artik dogrudan Tailwind class'lari
+   kullaniyor (kompakt/standalone farki da `kompakt` prop'una gore JSX
+   icinde seciliyor, ayri bir CSS override'ina gerek kalmadi) - bu yuzden
+   TUMU KALDIRILDI. */
+.operasyon-sol-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+/* 19 Eylul 2026 (Ege: "toplam koltuk falan ustuste binmis, dikey sekilde
+   seferlerin altina/sol tarafa eklesen"): eskiden .rapor-ozet-kartlari ile
+   orta panelde yatay/siki 5 kart - artik sol panelde dikey, tek sutunlu bir
+   liste (etiket solda, deger sagda). */
+.operasyon-ozet-dikey {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 0.9rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  box-shadow: var(--kart-golgesi);
+}
+
+.operasyon-ozet-satiri {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+  color: #374151;
+}
+
+/* 21 Eylul 2026 gece (Ege: "Toplam/Boş/Rezerve/Satıldı'nın soluna, koltuk
+   haritasındaki renklerle birebir eşleşen ufak renkli noktalar ekle"):
+   etiketin solunda kucuk bir renk noktasi - rengi JSX'ten inline style ile
+   geliyor (SeferOperasyonMerkezi.jsx'teki OZET_RENKLERI haritasi, koltuk
+   haritasindaki .koltuk-bos/.koltuk-rezerve/.koltuk-kilitli/.koltuk-satildi
+   renkleriyle BIREBIR ayni degerler). */
+.operasyon-ozet-etiket {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ozet-nokta {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.operasyon-ozet-satiri strong {
+  font-size: 1.15rem;
+  color: #1f4e78;
+}
+
+.operasyon-orta-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+/* 22 Eylul 2026, 2. ince ayar turu ("border fatigue" geri bildirimi):
+   .operasyon-sag-panel'in gorsel govdesi (background/border/padding/
+   shadow) artik SeferOperasyonMerkezi.jsx'te dogrudan Tailwind class'lari
+   ile veriliyor (cok ince border-slate-100 + shadow-sm - eskiden koyu
+   border-slate-200 idi). Sinif adinin kendisi JSX'te HALA duruyor - AMA
+   SADECE asagidaki ".operasyon-sag-panel .rapor-tablosu th/td" kancasi
+   icin, kendi gorsel kurallari yok artik. */
+
+/* 25 Eylul 2026 (Ege, "Biletleme Ekrani (Gise) UI Duzeltmesi" istegi):
+   sabit `max-height: 70vh; overflow-y: auto;` KALDIRILDI - standalone /gise
+   sayfasinda sag paneldeki Biletler/Rezervasyonlar tablosu artik kendi
+   kucuk kutusunda kaymiyor, dogal yuksekligince buyuyup sayfanin genel
+   scroll'una uyum sagliyor (bkz. SeferOperasyonMerkezi.jsx'teki
+   .operasyon-sag-panel'e eklenen Tailwind `h-full`). Kompakt (Ana Sayfa
+   widget'i) varyanti KENDI overflow'unu asagida ayrica ALIYOR - o taraf
+   BILEREK degismedi, Ege'nin yeni sikayeti standalone /gise sayfasiyla
+   ilgiliydi. */
+.tab-panel-icerik {
+}
+
+/* 19 Eylul 2026 (Ege'nin geri bildirimi: "sag taraftaki biletler kismi nasil
+   sikisiyor, kaydirarak gormem gerekiyor... biraz ferah olsun, X jenerasyonu
+   kullanacak"): sag panel 380px'ten 460px'e genisletildi (yukarida), + bu
+   panel icindeki tablolara ozel daha ferah satir araligi (global .rapor-
+   tablosu'nu degistirmiyoruz - diger 15+ ekrani etkilememesi icin bilerek
+   sadece bu panele ozel). */
+.operasyon-sag-panel .rapor-tablosu th,
+.operasyon-sag-panel .rapor-tablosu td {
+  padding: 0.8rem 0.6rem;
+}
+
+/* Yolcu/Gönderen/Alıcı gibi degisken uzunluktaki isim sutunlari, uzun
+   isimlerde butun tabloyu yatay kaydirmaya zorlamasin diye kisaltiliyor -
+   tam isim title tooltip'inde (tarayici hover) hala gorunuyor. */
+.hucre-kisalt {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 21 Eylul 2026 (Ege: "grafiksel seyler asagi kaydirmali olmasin, tek ekrana
+   sigsin, minimallestir; yatay degil dikey grafiksel goster"): Dashboard'a
+   ozel siki bos alan sarici + yeni dikey bar grafik + aylik/gunluk periyot
+   secici. Sadece `.dashboard-kompakt` altinda gecerli - global .ayarlar-
+   paneli/.rapor-ozet-kartlari degismedi (diger 15+ ekrani etkilememek icin). */
+.dashboard-kompakt {
+  /* 28 Eylul 2026 (Ege, "Global Scroll Temizligi" istegi): .sayfa-icerigi
+     artik kendi scrollbar'ini hic gostermiyor (yukarida) - Ana Sayfa'nin
+     kendi kok div'i simdi kendi icinde kaymali. */
+  display: block;
+  height: 100%;
+  overflow-y: auto;
+}
+
+/* 30 Eylul 2026 (Ege, Raporlar sayfasi "Enterprise SaaS" revizyonu, KESIN
+   OLARAK - "scroll icinde scroll" sikayeti): Raporlar.jsx'teki
+   GenelBakisSekmesi() artik `.dashboard-kompakt` KULLANMIYOR - o sinif
+   Dashboard.jsx'te (Ana Sayfa) hala kendi ic scroll'u icin gerekli, bu
+   yuzden ORTAK kural bozulmadi. Bunun yerine Raporlar.jsx kendi
+   `.raporlar-finansal-ozet` sinifina gecti - AYNI kozmetik ic kurallari
+   (rapor-ozet-kartlari/karti, ayarlar-paneli) paylasiyor ama height/
+   overflow-y YOK (sayfa scroll'u zaten kok `h-full overflow-y-auto`
+   div'inden geliyor, Raporlar.jsx'in kendi export'unda - iki farkli
+   scroll container'i UST USTE binmesin diye). */
+.raporlar-finansal-ozet {
+  display: block;
+}
+
+.dashboard-kompakt .rapor-ozet-kartlari,
+.raporlar-finansal-ozet .rapor-ozet-kartlari {
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.dashboard-kompakt .rapor-ozet-karti,
+.raporlar-finansal-ozet .rapor-ozet-karti {
+  padding: 0.65rem 0.9rem;
+  flex: 1 1 150px;
+}
+
+.dashboard-kompakt .rapor-ozet-karti strong,
+.raporlar-finansal-ozet .rapor-ozet-karti strong {
+  font-size: 1.15rem;
+}
+
+.dashboard-kompakt .ayarlar-paneli,
+.raporlar-finansal-ozet .ayarlar-paneli {
+  margin: 0.6rem 0;
+  padding: 1rem 1.1rem;
+}
+
+.dashboard-grafik-satiri {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.1rem;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .dashboard-grafik-satiri {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dashboard-grafik-paneli h2 {
+  font-size: 1rem;
+}
+
+.periyot-secici {
+  display: inline-flex;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.periyot-secici button {
+  padding: 0.3rem 0.7rem;
+  font-size: 0.78rem;
+  background: white;
+  border: none;
+  cursor: pointer;
+  color: #4b5563;
+}
+
+.periyot-secici button:not(:last-child) {
+  border-right: 1px solid #d1d5db;
+}
+
+.periyot-secici button.aktif {
+  background: #1f4e78;
+  color: white;
+}
+
+.gunluk-ozet-satiri {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  background: #f4f5f7;
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.82rem;
+  color: #4b5563;
+}
+
+.gunluk-ozet-satiri strong {
+  color: #1a1a1a;
+}
+
+.dikey-bar-grafik {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  height: 160px;
+  padding-top: 0.5rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.dikey-bar-sutun {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.dikey-bar-govde {
+  flex: 1;
+  width: 100%;
+  max-width: 30px;
+  display: flex;
+  align-items: flex-end;
+  background: #f3f4f6;
+  border-radius: 4px 4px 0 0;
+}
+
+.dikey-bar-dolgu {
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  transition: opacity 0.15s;
+}
+
+.dikey-bar-sutun:hover .dikey-bar-dolgu {
+  opacity: 0.78;
+}
+
+.dikey-bar-etiket {
+  font-size: 0.66rem;
+  color: #6b7280;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+
+/* 21 Eylul 2026 (ucuncu istek, ayni gorusme - Ege: "Sefer Operasyon
+   Merkezi'ndeki her seyi Ana Sayfa'ya ekle, atamalar da dahil, Oasis'te de
+   boyle"): kucuk ozel widget kaldirildi, yerine <SeferOperasyonMerkezi />
+   dogrudan gomuldu (bkz. Dashboard.jsx) - kendi ic CSS'i zaten var, burada
+   sadece altindaki KPI/grafik analiz bolumunu ayirmak icin kucuk bir baslik
+   stili gerekiyor. */
+.dashboard-analiz-baslik {
+  margin: 1.5rem 0 0.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e5e7eb;
+  font-size: 1.05rem;
+}
+
+/* 22 Eylul 2026 (Ege, rakip bir SaaS'in acik/modern temasini ornek
+   gostererek, Tailwind gecisi): burada .sefer-sidebar-baslik/.sefer-ekle-
+   kucuk-buton/.sefer-tarih-secici/.sefer-sidebar-grup-baslik/.sefer-
+   sidebar-bos tanimliydi - SeferOperasyonMerkezi.jsx'in sol paneli artik
+   dogrudan Tailwind class'lari kullaniyor, TUMU KALDIRILDI. */
+/* 22 Eylul 2026, 2. ince ayar turu (bu Tailwind gecis notunun sirasinda
+   fark edildi, kompakt/standalone ayarindan tamamen bagimsiz): yukaridaki
+   yorumda ".sefer-tarih-secici" adinin hemen ardindan fazladan bir yildiz
+   vardi, bu da yildiz+egik-cizgi ikilisini erken olusturup yorumu ERKEN
+   kapatiyordu - ardindan gelen duz metin gecersiz CSS olarak kalip birkac
+   satir asagidaki gercek kapanisla eslesiyordu. Fazladan yildiz
+   kaldirilarak duzeltildi. */
+
+/* kompakt=true (Ana Sayfa'ya gomulu hal): butun bilesen daha siki/kucuk -
+   buyuk sayfa basligi zaten hic render edilmiyor (bkz. jsx), burada geri
+   kalan boyutlar kuculuyor. Standalone /gise sayfasi bu sinifi hic almiyor,
+   tam boyutlu deneyimi degismedi. */
+/* 30 Eylul 2026 (Ege, "adamlarinki gibi koltuk haritasi guzel gorunsun VE
+   sayfada scroll olmasin" istegi - KOK SEBEP bulundu): kompakt (Ana Sayfa)
+   dalinda .operasyon-merkezi-govde eskiden standalone /gise icin
+   tasarlanmis `min-height: max(800px, calc(100vh - 135px))` tabanini
+   MIRAS ALIYORDU - bu, Ana Sayfa'nin kendi ust bari/chrome'unu hesaba
+   katmayan, kompakt baglam icin FAZLADAN/gereksiz bir yukseklik tabaniydi
+   ve orta panelin (koltuk haritasi) DOGAL icerik yuksekligi zaten bu
+   tabani asiyordu - ikisi de `.dashboard-kompakt`'in (index.css, GERCEK
+   viewport'a gore dogru olculendirilmis) kendi kutusunu asip disariya
+   TASIYORDU, bu da tum sayfanin (.dashboard-kompakt overflow-y:auto)
+   kaymasina yol aciyordu. Cozum: kompaktta bu tabani TAMAMEN kaldirip
+   (`min-height: 0`), gridin kendisini dogrudan `.operasyon-merkezi-kompakt`
+   sarmalayicisinin (asagida, YENI eklendi) GERCEK yuksekligini dolduracak
+   sekilde `flex: 1 1 auto` yapmak - boylece grid ARTIK viewport'tan daha
+   uzun olamaz. Sol/orta panellere (JSX'te, kompakt icin) eklenen `min-h-0`
+   (+ orta panelin kendi ic koltuk-haritasi sarmalayicisina eklenen
+   `flex-1 overflow-y-auto`) sayesinde, eger GERCEKTEN cok fazla koltuk
+   sigmazsa, artik SADECE koltuk haritasi kartinin kendi icinde kucuk bir
+   ic kaydirma cubugu cikar - sayfanin tamami DEGIL. Standalone /gise bu
+   sinifi hic almiyor, kendi orijinal 800px tabani DOKUNULMADAN kaldi. */
+.operasyon-merkezi-kompakt {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.operasyon-merkezi-kompakt .operasyon-merkezi-govde {
+  margin-top: 0;
+  gap: 1rem;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+/* 22 Eylul 2026 (Tailwind gecisi): .operasyon-merkezi-kompakt .sefer-sidebar
+   / .sefer-satiri override'lari (eskiden buradaydi - kompakt modda daha siki
+   dolgu + ic kaydirmanin kapatilmasi) artik SeferOperasyonMerkezi.jsx'in
+   kendi `kompakt` prop'una gore JSX icinde secildigi icin KALDIRILDI. */
+.operasyon-merkezi-kompakt .operasyon-ozet-dikey {
+  padding: 0.55rem 0.8rem;
+  gap: 0.3rem;
+}
+
+/* 1 Ekim 2026 (Ege: atama formu artik kompakt/Ana Sayfa modda da sol
+   panelde, .operasyon-atama-paneli standalone /gise'den ODUNC alindi) -
+   ozet-dikey ile AYNI siki kompakt dolgu. */
+.operasyon-merkezi-kompakt .operasyon-atama-paneli {
+  padding: 0.55rem 0.8rem;
+}
+
+.operasyon-merkezi-kompakt .operasyon-atama-paneli h3 {
+  margin-bottom: 0.4rem;
+}
+
+/* 1 Ekim 2026 (Ege, ekran goruntusuyle: "sol taraftaki 3 kutunun oldugu
+   kisim scrollanabilir olmus, bu cok kotu olmus, kaldir - scrollanmadan
+   hepsi gozukebilir olsun"): sol panelin 3 kart arasi bosluğu (eskiden
+   genel `.operasyon-sol-panel{gap:1rem}`, standalone /gise icin tasarlanmis
+   deger) kompaktta siki bir degere indirildi - yukaridaki kart ici
+   dolgu/gap kisitlamalariyla BIRLIKTE, ATAMA karti sol panele tasindiktan
+   (commit b83a0d2) sonra ilk kez 3 kart TOPLAM yuksekligi kompakt govdenin
+   gercek yuksekligine sigacak sekilde kucultuldu - `.operasyon-sol-panel`in
+   kendi `overflow-y-auto`su (JSX, SeferOperasyonMerkezi.jsx) GUVENLIK AGI
+   olarak kaldi (cok sayida ayni-gunku sefer varsa hala kendini korur) ama
+   normal durumda artik hic tetiklenmiyor/scrollbar gorunmuyor. */
+.operasyon-merkezi-kompakt .operasyon-sol-panel {
+  gap: 0.6rem;
+}
+
+/* 22 Eylul 2026, 2. ince ayar turu: .operasyon-merkezi-kompakt
+   .ayarlar-paneli / h2 / .operasyon-koltuk-bolumu / .operasyon-sag-panel
+   override'lari burada tanimliydi - artik hicbiri JSX'te
+   .ayarlar-paneli/.operasyon-koltuk-bolumu/.operasyon-sag-panel siniflarini
+   gorsel amacla kullanmadigi icin (bkz. yukaridaki ilgili notlar) TUMU
+   KALDIRILDI - kompakt/standalone farki artik Tailwind ternary'leriyle
+   dogrudan JSX'te. */
+/* 28 Eylul 2026 (Ege, "Biletler tablosu erken kesiliyor, altinda bos
+   alan kaliyor" - kritik arayuz hatasi raporu): yukaridaki max-height: 46vh
+   kurali BURADAN TAMAMEN KALDIRILDI. KOK SEBEP: .operasyon-merkezi-govde
+   (yukarida ~satir 1591) her iki modda da (kompakt DAHIL, kompakt override'i
+   sadece margin-top/gap degistiriyor - bkz. bir onceki kural) `display: grid;
+   align-items: stretch; grid-auto-rows: 1fr; min-height: max(800px,
+   calc(100vh - 135px));` tasiyor - yani .operasyon-sag-panel'in JSX'teki
+   `h-full` sinifinin gerecek gercek/kesin bir yuksekligi zaten VARDI. Sorun
+   sadece bu satirdaki 46vh'lik SABIT ic kisitlamaydi: .operasyon-sag-panel
+   grid hucresi dolayisiyla 46vh'den cok daha uzun olabiliyordu (ozellikle
+   Ana Sayfa'da bu widget'in disinda baska icerik olmadigi icin), ama
+   .tab-panel-icerik kendi icinde erkenden 46vh'de kesilip kayiyordu - disinda
+   (asagida) bos alan birakarak. Kural silinince .tab-panel-icerik'in JSX'teki
+   `flex-1 overflow-y-auto` (SeferOperasyonMerkezi.jsx, "biletler" sekmesi)
+   artik dogrudan .operasyon-sag-panel'in GERCEK stretch edilmis yuksekligini
+   dolduruyor - kaydirma cubugu ancak beyaz kutunun (Card) gercek altina
+   ulasildiginda cikiyor. Standalone /gise sayfasi (kompakt=false) zaten bu
+   sinifi hic almiyordu, etkilenmedi. */
+
+/* 22 Eylul 2026 (Ege, rakip bir SaaS'in acik/modern temasini ornek
+   gostererek, Tailwind gecisi): burada eskiden kompakt moddaki koltuk
+   haritasi boyutlarini kucultmek icin uzunca bir CSS override bloku vardi
+   (.operasyon-merkezi-kompakt .koltuk-haritasi-kutu/.koltuk-on-gostergesi/
+   .koltuk-haritasi/.koltuk-satiri/.koltuk-sira-no/.koltuk-blok/.koridor/
+   .koltuk/.koltuk-lejant*) - KoltukHaritasi.jsx artik boyutu kendi `kompakt`
+   prop'una gore DOGRUDAN Tailwind class'lariyla (kucuk: h-7/w-7, buyuk:
+   h-10/w-10) belirliyor, CSS'ten ayri bir override kurulusuna gerek kalmadi.
+   TUMU KALDIRILDI. */
+
+/* 22 Eylul 2026 (Ege, Oasis'in Ana Sayfa'sini ornek gostererek): kompakt
+   modda atama formu artik burada, orta panelde koltuk haritasinin ustunde -
+   Oasis'in "TR PLAKA ATA / Kaptan ata" satirindaki gibi yatay/minimal bir
+   toolbar. Standalone /gise'deki dikey .atama-formu'ndan (sol panel, ayri
+   kutulu) BAGIMSIZ bir sinif - oradaki hicbir sey etkilenmiyor. */
+/* 24 Eylul 2026, 3. tur (Ege: "atama formunun kapsayicisindaki dis
+   bosluklari tamamen sifirla, 44 koltuk hala sigmiyor"): 0.3rem/0.4rem
+   -> 0 (once 0.5rem/0.65rem'den 0.3rem/0.4rem'e indirilmisti).
+   24 Eylul 2026, 5. tur: JSX'teki sarici artik bu sinifi HIC
+   KULLANMIYOR - "Sifir Bosluklu Kompakt Yapi" turunde dogrudan Tailwind
+   `mt-2` ile degistirildi (bkz. SeferOperasyonMerkezi.jsx). Kural geregi
+   silinmedi, dead/unused olarak birakildi. */
+.operasyon-atama-paneli-yatay {
+  margin: 0;
+}
+
+/* 22 Eylul 2026 (Tailwind gecisi): .atama-formu-yatay* burada tanimliydi -
+   atamaFormuGoster()'in kompakt dali artik dogrudan Tailwind class'lari
+   kullaniyor (.operasyon-atama-paneli-yatay disaridaki sarici div, 24
+   Eylul 2026 5. tur itibariyle ARTIK KULLANILMIYOR - yukaridaki nota
+   bakin). */
+
+/* 21 Eylul 2026 (Ege: "atama ekranini seferler kisminin altina koy, koltuk
+   haritasi tam sigsin"): Plaka/Kaptan/Muavin atama formu artik sol panelde,
+   Seferler listesinin hemen altinda (bkz. SeferOperasyonMerkezi.jsx) - sag
+   panel genisleyince ozet kartlarin sikismasiyla ayni gerekce/desen
+   (19 Eylul'deki .operasyon-ozet-dikey tasinmasi). .atama-formu'nun KENDI
+   dogal dikey duzenini kullaniyor (bkz. yukarida ~satir 680), bu yuzden
+   ozel bir form stiline gerek yok - sadece kutunun kendisi stillendi. */
+.operasyon-atama-paneli {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 0.9rem 1.1rem;
+  box-shadow: var(--kart-golgesi);
+}
+
+.operasyon-atama-paneli h3 {
+  margin: 0 0 0.6rem 0;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #6b7280;
+}
+
+.operasyon-merkezi-kompakt .operasyon-atama-paneli {
+  padding: 0.7rem 0.9rem;
+}
+
+/* 21 Eylul 2026 (Ege, Oasis'in koltuk haritasi altindaki "Hesap Kes"/
+   "Islemler" satirini istedi): sade bir eylem satiri - solda genis bir
+   birincil "Hesap Kes" butonu, saginda tiklamayla acilan "Islemler"
+   menusu. Menunun gorsel dili sidebar'daki .kenar-cubugu-flyout ile
+   BILEREK ayni (koyu zemin, yuvarlatilmis kose) - ama bagimsiz bir sinif,
+   kenar cubuguna baglantili degil. */
+.operasyon-alt-eylemler {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.25rem;
+}
+
+/* 22 Eylul 2026 (Ege, rakip bir SaaS'in acik/modern temasini ornek
+   gostererek, Tailwind gecisi): .hesap-kes-buton/.islemler-* burada
+   tanimliydi - altEylemlerGoster() (SeferOperasyonMerkezi.jsx) artik
+   dogrudan Tailwind class'lari kullaniyor, TUMU KALDIRILDI. */
+
+/* 22 Eylul 2026 (Ege: "hesap kes ve islemler hala kaydirmali sekilde
+   sayfanin altina gidiyor, koltuk haritasinin altinda degil de yanina sag
+   tarafina deneyelim bi de nasil durcak"): kompakt modda koltuk haritasi +
+   Hesap Kes/Islemler ALT ALTA degil YAN YANA gosteriliyor - bu duzen ilk
+   olarak burada .operasyon-koltuk-satir/.operasyon-alt-eylemler-dikey ile
+   kuruldu.
+   22 Eylul 2026, 2. ince ayar turu (Ege: "Hesap Kes butonu havada duruyor,
+   koltuk semasinin sag ust kosesiyle hizali olsun"): ikisi de dogrudan
+   Tailwind'e (items-start ile ustten hizali flex satiri + sabit genislikte
+   flex-none sutun) tasindi, TUMU KALDIRILDI. */
+
+/* 21 Eylul 2026: Hesap Kes modali - Bilet Satis Toplamlari ozet tablosu.
+   1 Ekim 2026 (Ege, "bozuk/yarim gozukuyor"): bu modal ONCE sagda bir
+   "Kesintiler" (Aciklama + Sofore Odenen, Oasis'ten kopyalanmis) koluyla
+   iki-kolonlu tasarlanmisti - kok sebep arastirilirken o kolonun hicbir
+   zaman backend'e baglanmadigi (yazilan deger PATCH /hesap-kesildi'ye HIC
+   gonderilmiyordu) ortaya cikti, Ege "simdilik kaldir gerekirse ekleriz"
+   dedi. .hesap-kes-govde/.hesap-kes-kesinti-bolumu grid'i TAMAMEN
+   KALDIRILDI - modal artik tek kolon, standart genislikte (bkz.
+   SeferOperasyonMerkezi.jsx'teki `genis` prop'unun da kaldirildigi yorum). */
+.hesap-kes-tablo-baslik {
+  margin: 0 0 0.6rem 0;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #6b7280;
+}
+
+.hesap-kes-tablosu td,
+.hesap-kes-tablosu th {
+  font-size: 0.85rem;
+  padding: 0.4rem 0.5rem;
+}
+
+.hesap-kes-tablosu td:first-child {
+  /* dar modalde bile tek satirda kalsin diye - bkz. yukaridaki kok sebep
+     notu, genis modalde bile bu sutun kirilinca "yarim" gorunuyordu. */
+  white-space: nowrap;
+}
+
+.hesap-kes-tablosu td:nth-child(2),
+.hesap-kes-tablosu td:nth-child(3),
+.hesap-kes-tablosu th:nth-child(2),
+.hesap-kes-tablosu th:nth-child(3) {
+  text-align: right;
+}
+
+.hesap-kes-alt-toplam td {
+  border-top: 1px solid #e5e7eb;
+}
+
+.hesap-kes-genel-toplam td {
+  border-top: 2px solid #1f4e78;
+  font-size: 0.95rem;
+  color: #1f4e78;
+}
+
+.modal-govde .modal-eylem-satiri .hesap-kes-kaydet-buton {
+  background: #15803d;
+  color: white;
+  border: 1px solid #15803d;
+}
+
+.modal-govde .modal-eylem-satiri .hesap-kes-kaydet-buton:hover {
+  background: #106b30;
+}
+
+/* 21 Eylul 2026 (Ege, Oasis'in ust cubugunu ornek gostererek - "bilet bul,
+   sayfayi yenile, bildirimler, hesabim, cikis yap ikonlarini ekle, cok sade/
+   demo gibi duruyor"): ust cubuk yeniden tasarlandi (bkz. Layout.jsx). */
+.ust-cubuk {
+  padding: 0.65rem 1.5rem;
+  gap: 1rem;
+  /* 21 Eylul 2026 gece (Ege, B2B SaaS header revizyonu: "sayfa zeminden
+     ayirmak icin hafif bir golge ekle" - mevcut border-bottom'a EK, onu
+     kaldirmadan). */
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+/* 23 Eylul 2026 (Ege, "Bilet Bul"/"Kargo Bul" arama modalleri istegi):
+   "Bilet Bul" artik tek basina degil, yanindaki "Kargo Bul" ile birlikte bu
+   sarici icinde. */
+.ust-cubuk-eylemler {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ust-cubuk-eylem-birincil {
+  /* 23 Eylul 2026 (Ege ekran görüntüsüyle: "Bilet Bul" butonu tamamen BOŞ/
+     görünmez çıkıyordu): bu class ÖNCEDEN bir <Link> (<a>) uzerindeydi,
+     ayni turde <button>'a cevrildi (bkz. Layout.jsx). Safari'nin varsayilan
+     -webkit-appearance: push-button gorunumu, HTML <button> elementlerinde
+     `background`/`border` gibi ozel stilleri SESSIZCE EZEBILIYOR (aynen
+     a162600'deki gun-navigasyon oku bug'inin ayni ailesi) - <a> etiketinde
+     bu sorun hic yoktu. `appearance: none` olmadan yesil arkaplan/beyaz
+     metin native beyaz/duz gorunumun ALTINDA kayboluyordu. */
+  appearance: none;
+  -webkit-appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: #15803d;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ust-cubuk-eylem-birincil:hover {
+  background: #106b30;
+}
+
+/* 23 Eylul 2026 (Ege, "Kargo Bul" butonu) - .ust-cubuk-eylem-birincil ile
+   ayni sekil/boyut, ama ikincil bir eylem oldugu icin (Bilet Bul kadar sik
+   kullanilmiyor) daha az vurgulu - dolu yesil yerine ince kenarlikli. */
+.ust-cubuk-eylem-ikincil {
+  /* Ayni Safari appearance sorunu icin (bkz. .ust-cubuk-eylem-birincil
+     yorumu) - bu buton "tesadufen" native gorunumle benzer beyaz+kenarlikli
+     oldugu icin gozle fark edilmiyordu ama ayni kok sebep gecerliydi. */
+  appearance: none;
+  -webkit-appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: white;
+  color: #1f4e78;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ust-cubuk-eylem-ikincil:hover {
+  background: #f5f8fb;
+  border-color: #1f4e78;
+}
+
+.ust-cubuk-sag {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+/* 23 Eylul 2026 (Ege: "sitenin herhangi bir yerine güncel tarih ve saati
+   eklemen mümkün mü"): ust cubuktaki canli saat/tarih gostergesi - tiklanamaz
+   (buton degil), sadece bilgi amacli, bu yuzden .ust-cubuk-ikon-buton'dan
+   farkli olarak hover/cursor stili yok, monospace rakamlar saniyede bir
+   degisirken metnin yanlarda "titremesi"ni onluyor. */
+/* 30 Eylul 2026 (Ege: "saat, yenile, bildirim, işletme, hesap, çıkış
+   hepsi aynı tıklanabilir şey gibi görünüyor, yapım aşaması edası
+   veriyor"): once .ust-cubuk-saat/.ust-cubuk-ikon-buton/.ust-cubuk-
+   isyeri-etiketi UCU AYNI duz gri kutu/kenarlik goruntusunu paylasiyordu -
+   bilgi (saat, isyeri adi) ile gercek eylem (yenile, bildirim, hesap,
+   cikis) arasinda HICBIR gorsel fark yoktu. Cozum: saat artik kutusuz/duz
+   metin (tiklanamaz oldugu ACIKCA belli), eylem butonlari "ghost" (varsayilanda
+   seffaf, sadece hover'da hafif gri zemin) - boylece surekli-kutulu/statik
+   degil, canli/etkilesimli hissettiriyor. */
+.ust-cubuk-saat {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #94a3b8;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ust-cubuk-ikon-buton {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 0.45rem 0.6rem;
+  cursor: pointer;
+  color: #6b7280;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ust-cubuk-ikon-buton:hover {
+  background: #f1f5f9;
+  color: #374151;
+}
+
+.ust-cubuk-bildirim-buton {
+  color: #b45309;
+}
+
+.ust-cubuk-rozet {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.35rem;
+  background: #b00020;
+  color: white;
+  font-size: 0.68rem;
+  font-weight: 700;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.15rem;
+}
+
+/* 21 Eylul 2026 gece (Ege, B2B SaaS header revizyonu): Bildirimler ile
+   isyeri/hesap grubu arasinda ince bir ayrac - iki farkli "bolgeyi" (genel
+   eylemler vs. "kimin/hangi firmanin workspace'indeyim") gorsel olarak
+   ayirt ediyor. */
+.ust-cubuk-ayrac {
+  width: 1px;
+  height: 24px;
+  background: #e5e7eb;
+  margin: 0 0.15rem;
+}
+
+/* Musteri firmanin (tenant) workspace rozeti - "hangi firmanin calisma
+   alanindayim" net gorulsun istegi. Gercek bir logo dosyamiz yok, bu yuzden
+   GERCEK veriden (Tenant.firma_adi, /auth/me'ye eklendi - bkz. backend/app/
+   routers/auth.py) turetilen bir baslangic-harfi rozeti + tam ad kullanildi
+   - sahte/hardcoded bir "Pilotfirma" metni degil, hangi tenant giris yapmissa
+   onun gercek adi. Kare-koseleri-yuvarlatilmis rozet, asagidaki YUVARLAK
+   kullanici avatarindan gorsel olarak kasitli farkli (biri firma, biri
+   kisi). */
+.ust-cubuk-isyeri-etiketi {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.ust-cubuk-isyeri-rozeti {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: #1f2937;
+  color: white;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+
+.ust-cubuk-isyeri-adi {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #374151;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ust-cubuk-hesap-buton {
+  color: #1f4e78;
+}
+
+/* Kullanici avatar rozeti (baslangic harfleri, Layout.jsx::baslangicHarfleriniAl) -
+   40+ yas kitle icin isim METNI okumaktansa boyle bir gorsel ipucu daha
+   hizli algilaniyor (Ege'nin ifadesiyle). Renk kullaniciya gore sabit
+   (avatarRengi) - rastgele degil, her acilista ayni. */
+.ust-cubuk-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  color: white;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  flex-shrink: 0;
+}
+
+.ust-cubuk-hesap-adi {
+  font-size: 0.85rem;
+  font-weight: 600;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 30 Eylul 2026: standalone cikis ikonu kaldirildi, "Cikis Yap" artik
+   hesap acilir menusunun icinde bir satir (bkz. Layout.jsx, .ust-cubuk-
+   hesap-cikis) - kirmizi/tehlike vurgusu orada. */
+.ust-cubuk-hesap-cikis {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  margin-top: 0.6rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid #e5e7eb;
+  background: none;
+  border-left: none;
+  border-right: none;
+  border-bottom: none;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  color: #b00020;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.ust-cubuk-hesap-cikis:hover {
+  color: #8f0018;
+}
+
+.ust-cubuk-acilir {
+  position: relative;
+}
+
+.ust-cubuk-acilir-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.5rem);
+  min-width: 260px;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  padding: 0.75rem;
+  z-index: 50;
+}
+
+.ust-cubuk-acilir-baslik {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #6b7280;
+  margin-bottom: 0.5rem;
+}
+
+.ust-cubuk-hesap-satiri {
+  margin: 0.2rem 0;
+  font-size: 0.85rem;
+  color: #374151;
+}
+
+.ust-cubuk-bildirim-menu {
+  min-width: 300px;
+}
+
+/* 25 Eylul 2026 (Ege, "Bildirimleri Temizleme" istegi): satir artik sadece
+   dikey degil, yatay bir flex - icerik solda, kucuk "X" silme butonu sagda
+   (kendi ic dikey duzenini korumak icin icerik ayri bir
+   .ust-cubuk-bildirim-satiri-icerik sarmalayicisina alindi). */
+.ust-cubuk-bildirim-satiri {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.5rem 0.3rem;
+  border-bottom: 1px solid #f3f4f6;
+  font-size: 0.82rem;
+}
+
+.ust-cubuk-bildirim-satiri-icerik {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.ust-cubuk-bildirim-satiri strong {
+  font-size: 0.85rem;
+  color: #b45309;
+}
+
+.ust-cubuk-bildirim-satiri span {
+  color: #6b7280;
+}
+
+.ust-cubuk-bildirim-satiri-sil {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #9ca3af;
+  cursor: pointer;
+}
+
+.ust-cubuk-bildirim-satiri-sil:hover {
+  background: #f3f4f6;
+  color: #4b5563;
+}
+
+/* 22 Eylul 2026 (Ege, iptal edilen bilet bildirimini dogrudan cozum
+   ekranina goturme istegi): tur="iptal_takip_bekliyor" satirlarindaki
+   "İncele →" mini-linki - .ust-cubuk-tumunu-gor'un (menu altindaki genel
+   link) kucuk/satir-ici versiyonu. */
+.ust-cubuk-bildirim-satiri-link {
+  align-self: flex-start;
+  margin-top: 0.15rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #b45309;
+  text-decoration: none;
+}
+
+.ust-cubuk-bildirim-satiri-link:hover {
+  text-decoration: underline;
+}
+
+.ust-cubuk-tumunu-gor {
+  display: block;
+  text-align: center;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #f3f4f6;
+  font-size: 0.82rem;
+  color: #1f4e78;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.ust-cubuk-tumunu-gor:hover {
+  text-decoration: underline;
+}
+
+/* 22 Eylul 2026 (Tailwind gecisi): 21 Eylul'deki gecmis/yaklasan
+   renklendirmesi (.sefer-satiri-gecmis/.sefer-satiri-yaklasan) burada
+   tanimliydi - ayni renk mantigi artik seferSatiriOlustur icindeki
+   durumSinifi degiskeninde (SeferOperasyonMerkezi.jsx) dogrudan Tailwind
+   class'lariyla uygulaniyor, KALDIRILDI. */
+
+/* 22 Eylul 2026 (Ege, Oasis'in Ana Sayfa ekran goruntusunu paylasarak -
+   "oasis'te seferler kutusu ve koltuk haritasi kendi icinde kaymiyor, ilk
+   bakan kisi asagi kaydirmadan hepsini goruyor, bizde de boyle olsun"):
+   21 Eylul'deki UC TURLUK sabit-yukseklik+ic-kaydirma mimarisi (viewport'a
+   sabitlenmis govde + her panelin kendi overflow-y:auto'su) BURADAN
+   TAMAMEN KALDIRILDI - bu tam olarak Ege'nin artik istemedigi "kucuk
+   kutular icinde ayrica kaydirma" hissini yaratiyordu. Yeni yaklasim:
+   panelller icerigi kadar (auto) yukseklikte, .operasyon-merkezi-govde'nin
+   `align-items:stretch` + `grid-auto-rows:1fr` grid'i kolonlari birbirine
+   VE ekranin (min-height) yuksekligine esitliyor (yukarida, 23 Eylul 2026
+   2. tur). Eger bir gunde COK fazla sefer/uzun bir koltuk
+   haritasi varsa, sayfa GENELİ (`.sayfa-icerigi`, tum uygulamanin TEK
+   kaydirma alani) normal sekilde kayar - bu, "sayfa hic kendisi kaymiyor"
+   mimarisiyle ÇELIŞMIYOR, sadece bu ekrana ozel ekstra ic kaydirma
+   katmanlari kaldirildi. Koltuk haritasi + Seferler kutusu boyutlari ayrica
+   bir tur daha kucultuldu (asagida, .koltuk/.sefer-sidebar) ki normal bir
+   otobus/gun icin zaten sayfa da kaymasin. Sag paneldeki tablo listesi
+   (.tab-panel-icerik, yukarida ~satir 2267) BILEREK degismedi - Ege orayi
+   "oldugu gibi kalsin" dedi, uzun bilet/rezervasyon listeleri hala kendi
+   iclerinde kayabiliyor. */
+
+/* 23 Eylul 2026 (Ege ekran goruntusuyle: "sekmeler yan yana sigmayip alt
+   alta kirilmis"): SeferOperasyonMerkezi.jsx'teki sag ust segmented-control
+   sekme cubugu bir sure `overflow-x-auto` ile dar ekranda kirilmak yerine
+   yatay kaydi (bu class SADECE tarayicinin gorunur kaydirma cubugunu
+   gizliyordu, gercek scroll davranisi aynen calismaya devam ediyordu).
+   24 Eylul 2026 (Ege, 40-50 yas arasi saha personeli icin "yatay kaydirma
+   UX acisindan kesinlikle uygun degil" - ACIKCA yasakladi): sekme cubugu
+   `flex-wrap`'e donduruldu, bu class JSX'te ARTIK KULLANILMIYOR (dead,
+   kasten silinmedi - ayni desen bu dosyada baska yerlerde de var, bkz.
+   `.operasyon-atama-paneli-yatay`). */
+.sekme-kaydirici {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* eski Edge/IE */
+}
+
+.sekme-kaydirici::-webkit-scrollbar {
+  display: none; /* Chrome/Safari/yeni Edge */
+}
+
+/* 6 Ekim 2026: hesap menusunde "Guvenlik (2FA)" baglantisi ve sahip icin 2FA uyari seridi */
+.ust-cubuk-hesap-baglanti {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid #e5e7eb;
+  color: #1f4e78;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ust-cubuk-hesap-baglanti:hover {
+  color: #163a59;
+}
+
+.guvenlik-uyari-seridi {
+  background: #fff7e6;
+  border-bottom: 1px solid #ffd591;
+  color: #7a4b00;
+  font-size: 0.85rem;
+  padding: 0.5rem 1rem;
+}
+
+.guvenlik-uyari-seridi a {
+  color: #1f4e78;
+  font-weight: 600;
+  text-decoration: underline;
+}

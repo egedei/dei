@@ -1,0 +1,33 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+
+# Node
+node_modules/
+dist/
+build/
+
+# Env / secrets
+.env
+.env.local
+
+# Obsidian workspace state (kişisel, kişiden kişiye değişir)
+notlar/.obsidian/workspace.json
+.claude_scratch/
+
+# Veritabani yedekleri / dump dosyalari
+yedekler/
+*.dump
+backend/yedek_*.sql
+backend/scratch_*
+backend/uvicorn_log.txt
+
+# Yedek sifreleme gizli anahtari ve sifreli yedekler asla repoya girmesin
+age-gizli-anahtar*
+*.age

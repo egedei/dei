@@ -1,0 +1,117 @@
+# CANLI ortam. Kullanim (sunucuda, proje klasorunden):
+#   cp .env.example .env   # ve gercek/guclu degerlerle doldur
+#   docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+# Disariya SADECE Caddy'nin 80/443 portlari acik; veritabani, Redis ve backend
+# yalnizca ic agda erisilebilir.
+services:
+  postgres:
+    image: postgres:16
+    container_name: otobus-erp-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7
+    container_name: otobus-erp-redis
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+
+  backend:
+    build: ./backend
+    container_name: otobus-erp-backend
+    restart: unless-stopped
+    environment:
+      APP_ENV: canli
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      AYAR_SIFRELEME_ANAHTARI: ${AYAR_SIFRELEME_ANAHTARI}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      CORS_ORIGINS: https://${APP_DOMAIN}
+      # Platform paneli (Sistem sayfasi) yedek durumunu buradan okur (SALT-OKUNUR).
+      YEDEK_KLASORU: /yedekler
+      # Opsiyonel: /platform/* sadece bu IP'lerden (virgullu). Bos = kisitlama yok.
+      PLATFORM_IZINLI_IPLER: ${PLATFORM_IZINLI_IPLER:-}
+    volumes:
+      - ./yedekler:/yedekler:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # DIKKAT: ports yok - backend'e sadece Caddy (ic ag) erisir.
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: /api
+    container_name: otobus-erp-frontend
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    container_name: otobus-erp-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+      - frontend
+
+  # Her gun 03:00'te veritabaninin sikistirilmis yedegini ./yedekler klasorune alir,
+  # 14 gunden eski yedekleri siler. Geri yukleme: scripts/yedek_geri_yukle.sh
+  yedek:
+    image: postgres:16
+    container_name: otobus-erp-yedek
+    restart: unless-stopped
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+    volumes:
+      - ./yedekler:/yedekler
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          sleep $$(( ( 86400 + 10800 - $$(date +%s) % 86400 ) % 86400 ))
+          pg_dump --format=custom --file=/yedekler/otobus_erp_$$(date +%Y%m%d_%H%M%S).dump \
+            && echo "yedek alindi: $$(date)"
+          find /yedekler -name '*.dump' -mtime +14 -delete
+        done
+
+volumes:
+  postgres_data:
+  redis_data:
+  caddy_data:
+  caddy_config:

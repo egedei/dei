@@ -1,0 +1,23 @@
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+# E501 (satir uzunlugu) kapali: bicimlendirmeyi black yonetiyor; uzun Turkce
+# aciklama/SQL/metin satirlari black'in bolemeyecegi yerlerde zaten uzun kalir.
+ignore = ["E501"]
+
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+
+[tool.pytest.ini_options]
+# Hafta 15: bazi async WebSocket/Redis testleri (test_canli_yayin.py) nadiren
+# bir arka plan gorevi/baglantisi tam temizlenmeden asili kalabiliyor - bu da
+# testin sonsuza kadar takilmasina yol aciyordu (Ctrl+C + tekrar calistirinca
+# duzeliyordu, cunku yeni process = temiz baglanti havuzu). Bu ayar, 20
+# saniyeden uzun suren HERHANGI bir testi otomatik basarisiz sayip HANGI
+# testte ve tam olarak HANGI satirda takildigini gosteriyor - artik "hangi test
+# takildi?" diye tahmin etmemize gerek yok.
+timeout = 20
